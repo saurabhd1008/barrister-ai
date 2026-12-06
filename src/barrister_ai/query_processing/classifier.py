@@ -151,6 +151,7 @@ class IntentClassifier:
         * ``all_scores``      – dict mapping every intent to its probability
         * ``above_threshold`` – whether confidence met *probability_threshold*
         """
+        print(f"classify query = {query}")
         if not query or not query.strip():
             raise ValueError("Query must be a non-empty string.")
         if not self._fitted:

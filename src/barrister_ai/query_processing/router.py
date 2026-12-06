@@ -16,15 +16,8 @@ from __future__ import annotations
 import logging
 from typing import Any
 
-from barrister_ai.query_processing.classifier import (
-    classify_intent,
-    INTENT_CASE_SUMMARISATION,
-    INTENT_CITATION_VALIDATION,
-    INTENT_PRECEDENT_SEARCH,
-)
-from barrister_ai.agents.summarisation_agent import SummarisationAgent
-from barrister_ai.agents.citation_agent import CitationValidationAgent
-from barrister_ai.agents.precedent_agent import PrecedentSearchAgent
+from barrister_ai.query_processing.agentic_router import LegalAgenticWorkflow
+
 
 logger = logging.getLogger(__name__)
 
@@ -47,24 +40,6 @@ class IntentRouter:
         Callable ``(query: str) -> dict`` used to determine intent.
         Defaults to the module-level :func:`~barrister_ai.intent.classifier.classify_intent`.
     """
-
-    def __init__(
-        self,
-        summarisation_agent: SummarisationAgent | None = None,
-        citation_agent: CitationValidationAgent | None = None,
-        precedent_agent: PrecedentSearchAgent | None = None,
-        intent_classifier: Any | None = None,
-    ) -> None:
-        self._summarisation = summarisation_agent or SummarisationAgent()
-        self._citation = citation_agent or CitationValidationAgent()
-        self._precedent = precedent_agent or PrecedentSearchAgent()
-        self._classify = intent_classifier or classify_intent
-
-        self._dispatch: dict[str, Any] = {
-            INTENT_CASE_SUMMARISATION: self._summarisation,
-            INTENT_CITATION_VALIDATION: self._citation,
-            INTENT_PRECEDENT_SEARCH: self._precedent,
-        }
 
     # ------------------------------------------------------------------
     # Public API
@@ -96,9 +71,15 @@ class IntentRouter:
         if not cleaned:
             raise ValueError("query must be a non-empty string.")
 
-        # --- Step 1: classify intent via classical ML ---
-        intent_result = self._classify(cleaned)
+        legalWorkflow = LegalAgenticWorkflow()
+        agentic_result = legalWorkflow.process_query(cleaned)
+        intent_result = agentic_result["intent_result"]
         intent = intent_result["intent"]
+        final_result = agentic_result["final_result"]
+        print(f"intent_result type: {type(intent_result)}, value: {intent_result}")
+        print(f"final_result type: {type(final_result)}, value: {final_result}")
+        print("------Back from agentic flow ---------")
+        print(f"agentic result = {agentic_result}")
 
         logger.info(
             "IntentRouter: query=%r → intent=%r (confidence=%.3f, above_threshold=%s)",
@@ -108,23 +89,10 @@ class IntentRouter:
             intent_result.get("above_threshold"),
         )
 
-        # --- Step 2: dispatch to the matching agent ---
-        agent = self._dispatch.get(intent)
-        if agent is None:
-            # Safety net – should never happen with the default classifier
-            logger.error(
-                "IntentRouter: no agent registered for intent %r; "
-                "falling back to PrecedentSearchAgent.",
-                intent,
-            )
-            agent = self._precedent
-
-        agent_result = agent.run(cleaned, intent_result)
-
         # --- Step 3: merge classifier metadata into the final response ---
         return {
             **intent_result,          # query, intent, confidence, all_scores, above_threshold
-            **agent_result,           # agent, answer, + agent-specific keys
+            **final_result,           # agent, answer, + agent-specific keys
         }
 
 

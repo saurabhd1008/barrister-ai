@@ -13,3 +13,4 @@ uvicorn>=0.30
 mlflow
 databricks-connect
 databricks-sdk
+langgraph

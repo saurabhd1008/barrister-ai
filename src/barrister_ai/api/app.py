@@ -82,7 +82,7 @@ def create_api_app(query_processor: QueryProcessor | None = None) -> FastAPI:
         try:
             return processor(cleaned)
         except Exception as exc:
-            print("Exeption in /barristerai/query")
+            print(f"Exeption in /barristerai/query === {exc}")
             raise HTTPException(
                 status_code=500,
                 detail=f"Failed to process query: {exc}",
