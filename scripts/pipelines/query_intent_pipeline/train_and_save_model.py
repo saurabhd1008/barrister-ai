@@ -46,7 +46,7 @@ from config import QueryIntentConfig, Tags
 from sklearn.compose import ColumnTransformer
 from sklearn.feature_extraction.text import TfidfVectorizer
 from sklearn.linear_model import LogisticRegression
-from sklearn.model_selection import StratifiedKFold, cross_val_score
+from sklearn.model_selection import StratifiedKFold, cross_val_score, cross_validate
 from sklearn.pipeline import Pipeline
 from sklearn.model_selection import train_test_split
 from databricks.connect import DatabricksSession
@@ -57,6 +57,8 @@ import mlflow
 from mlflow.models import infer_signature
 from mlflow import MlflowClient
 from delta.tables import DeltaTable
+
+from pipelines.shared.utility import DataModel, save_to_catalog, load_data_from_databricks, log_model, register_model
 
 
 # ---------------------------------------------------------------------------
@@ -467,7 +469,7 @@ class IntentClassifierModel:
         self.config = config
         self.spark = spark
     
-    def upload_data_to_databricks(self, csv_path: Path) -> tuple[list[str], list[str]]:
+    def upload_data_to_databricks(self, csv_path: Path):
         """Load and validate the training CSV.
 
         Expected columns: ``query``, ``intent``
@@ -493,117 +495,13 @@ class IntentClassifierModel:
             logger.warning("Dropped %d rows with missing values.", dropped)
 
         X_train, X_test = train_test_split(df, test_size = 0.2, random_state=42)
-        self.save_to_catalog(X_train, X_test)
-
-        # Normalise intent labels
-        df["intent"] = df["intent"].str.strip().map(LABEL_MAP)
-        unknown = df["intent"].isna()
-        if unknown.any():
-            logger.warning(
-                "Dropping %d rows with unrecognised intent labels.", unknown.sum()
-            )
-            df = df[~unknown]
-
-        queries = [_preprocess(q) for q in df["query"].tolist()]
-        labels = df["intent"].tolist()
-
-        label_counts = pd.Series(labels).value_counts().to_dict()
-        logger.info(
-            "Loaded %d training examples. Label distribution: %s",
-            len(queries),
-            label_counts,
+        save_to_catalog(
+            spark= self.spark,
+            train_set= X_train,
+            test_set= X_test,
+            schema_name= self.config.schema_name,
+            catalog_name= self.config.catalog_name
         )
-        return queries, labels
-
-    def load_data_from_databricks(self) -> None:
-        """Load training and testing data from Delta tables.
-
-        Splits data into features (X_train, X_test) and target (y_train, y_test).
-        """
-        logger.info("🔄 Loading data from Databricks tables...")
-        self.train_set_spark = self.spark.table(f"{self.config.catalog_name}.{self.config.schema_name}.train_set")
-        self.train_set = self.train_set_spark.toPandas()
-        self.test_set_spark = self.spark.table(f"{self.config.catalog_name}.{self.config.schema_name}.test_set")
-        self.test_set = self.test_set_spark.toPandas()
-
-        self.X_train = self.train_set["query"]
-        self.y_train = self.train_set["intent"]
-        self.X_test = self.test_set["query"]
-        self.y_test = self.test_set["intent"]
-        # self.eval_data = self.test_set[self.num_features + self.cat_features + [self.target]]
-
-        train_delta_table = DeltaTable.forName(self.spark, f"{self.config.catalog_name}.{self.config.schema_name}.train_set")
-        self.train_data_version = str(train_delta_table.history().select("version").first()[0])
-        test_delta_table = DeltaTable.forName(self.spark, f"{self.config.catalog_name}.{self.config.schema_name}.test_set")
-        self.test_data_version = str(test_delta_table.history().select("version").first()[0])
-        logger.info("✅ Data successfully loaded.")
-
-    def save_to_catalog(self, train_set: pd.DataFrame, test_set: pd.DataFrame):
-        """Save the train and test sets into Databricks tables.
-
-        :param train_set: The training DataFrame to be saved.
-        :param test_set: The test DataFrame to be saved.
-        """
-        train_set_with_timestamp = self.spark.createDataFrame(train_set).withColumn(
-            "update_timestamp_utc", to_utc_timestamp(current_timestamp(), "UTC")
-        )
-
-        test_set_with_timestamp = self.spark.createDataFrame(test_set).withColumn(
-            "update_timestamp_utc", to_utc_timestamp(current_timestamp(), "UTC")
-        )
-
-        train_set_with_timestamp.write.mode("overwrite").saveAsTable(
-            f"{self.config.catalog_name}.{self.config.schema_name}.train_set"
-        )
-
-        test_set_with_timestamp.write.mode("overwrite").saveAsTable(
-            f"{self.config.catalog_name}.{self.config.schema_name}.test_set"
-        )
-
-    def log_model(self):
-        """Log the model using MLflow."""
-        print("Log Model")
-        # utc_str = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S")
-        mlflow.set_tracking_uri("databricks")
-        mlflow.set_experiment("/Shared/Intent_classifier_experiment1")
-        self.tags = {"git_sha": "abcd12345", "branch": "main"}
-        with mlflow.start_run(tags=self.tags) as run:
-            self.run_id = run.info.run_id
-
-            signature = infer_signature(model_input=self.train_set, model_output=self.pipeline.predict(self.train_set))
-            train_dataset = mlflow.data.from_spark(
-                self.train_set_spark,
-                table_name=f"{self.config.catalog_name}.{self.config.schema_name}.train_set",
-                version=self.train_data_version,
-            )
-            mlflow.log_input(train_dataset, context="training")
-            test_dataset = mlflow.data.from_spark(
-                self.test_set_spark,
-                table_name=f"{self.config.catalog_name}.{self.config.schema_name}.test_set",
-                version=self.test_data_version,
-            )
-            mlflow.log_input(test_dataset, context="testing")
-            self.model_info = mlflow.sklearn.log_model(
-                sk_model=self.pipeline,
-                artifact_path="lightgbm-pipeline-model",
-                signature=signature,
-                input_example=self.test_set[0:1],
-            )
-            print("#" * 50)
-            print(f"Model Info = {self.model_info}")
-            print("#" * 50)
-            self.eval_data = self.test_set.copy()
-            preds = self.pipeline.predict(self.eval_data)
-            print("Preds type:", type(preds), "len/shape:", getattr(preds, "shape", len(preds)))
-
-            result = mlflow.models.evaluate(
-                self.model_info.model_uri,
-                self.eval_data,
-                targets="intent",
-                model_type="classifier",
-                evaluators=["default"],
-            )
-            self.metrics = result.metrics
 
     def model_improved(self) -> bool:
         """Evaluate the model performance on the test set.
@@ -629,28 +527,6 @@ class IntentClassifierModel:
         else:
             logger.info("Current model does not improve over latest. Returning False.")
             return False
-
-    def register_model(self) -> None:
-        """Register model in Unity Catalog."""
-        logger.info("🔄 Registering the model in UC...")
-        mlflow.set_registry_uri("databricks-uc")
-        self.model_name = f"{self.config.catalog_name}.{self.config.schema_name}.intent_classification_model"
-        registered_model = mlflow.register_model(
-            model_uri=f"runs:/{self.run_id}/lightgbm-pipeline-model",
-            name=self.model_name,
-            tags=self.tags,
-        )
-        logger.info(f"✅ Model registered as version {registered_model.version}.")
-
-        latest_version = registered_model.version
-
-        client = MlflowClient()
-        client.set_registered_model_alias(
-            name=self.model_name,
-            alias="latest-model",
-            version=latest_version,
-        )
-        return latest_version
 
     # ---------------------------------------------------------------------------
     # Training & evaluation
@@ -699,10 +575,10 @@ class IntentClassifierModel:
             ]
         )
 
-    def train_model(self):
+    def train_model(self, data_model: DataModel):
         print("Train Model")
         self.pipeline = self.build_pipeline()
-        self.pipeline.fit(self.train_set[["query"]], self.train_set["intent"])
+        self.pipeline.fit(data_model.train_set[["query"]], data_model.train_set["intent"])
         logger.info("Training complete.")
         save_model(self.pipeline, MODEL_PATH)
 
@@ -725,21 +601,6 @@ class IntentClassifierModel:
     # ---------------------------------------------------------------------------
 
 
-    def save_model(pipeline: Pipeline, path: Path) -> None:
-        """Persist the fitted pipeline and metadata to *path* using joblib."""
-        path.parent.mkdir(parents=True, exist_ok=True)
-        joblib.dump(
-            {
-                "pipeline": pipeline,
-                "probability_threshold": PROBABILITY_THRESHOLD,
-                "fallback_intent": FALLBACK_INTENT,
-            },
-            path,
-        )
-        logger.info("Model saved to %s", path)
-
-
-
 if __name__ == "__main__":
     load_dotenv(".databricks.env")
     # spark =  SparkSession.builder.getOrCreate()
@@ -747,7 +608,21 @@ if __name__ == "__main__":
     # spark = DatabricksSession.builder.host("https://dbc-fd3b2617-6406.cloud.databricks.com").clusterId("9f81bfa2-dbb6-4826-aeac-248db7a7bc9f").profile("Shahid").getOrCreate()
     intent_classifier_model = IntentClassifierModel(spark=spark)
     intent_classifier_model.upload_data_to_databricks("data/query_intent/query_intent_training_data_v1.csv")
-    intent_classifier_model.load_data_from_databricks()
-    intent_classifier_model.train_model()
-    intent_classifier_model.log_model()
-    intent_classifier_model.register_model()
+    tags = {"git_sha": "abcd12345", "branch": "main"}
+    data_model = load_data_from_databricks(spark= spark,
+                                           catalog_name= intent_classifier_model.config.catalog_name,
+                                           schema_name= intent_classifier_model.config.schema_name,
+                                           query_column= "query",
+                                           target_column= "intent")
+    intent_classifier_model.train_model(data_model= data_model)
+    run_id= log_model(experiment_name= "Intent_classifier_experiment1",
+              pipeline=intent_classifier_model.pipeline,
+              data_model= data_model,
+              query_column= "query",
+              target_column= "intent"
+              )
+    model_name = f"{intent_classifier_model.config.catalog_name}.{intent_classifier_model.config.schema_name}.intent_classification_model"
+    register_model(model_name= model_name,
+                   model_uri=f"runs:/{run_id}/LogisticRegression-pipeline-model",
+                   tags= tags
+                   )
