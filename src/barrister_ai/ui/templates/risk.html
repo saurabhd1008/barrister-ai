@@ -1,0 +1,516 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Litigation Risk Assessment</title>
+  <style>
+    * { box-sizing: border-box; }
+    :root {
+      --bg: #f7f5f0; --card: #ffffff; --line: #e3dfd6; --field: #d9d6ce;
+      --ink: #172536; --ink-2: #5b6672; --navy: #142538; --navy-hover: #263f56; --gold: #b99a62;
+      --fav: #257de0; --unfav: #ec4647; --neutral: #c9c6bf;
+      --good: #0aac23; --warning: #fbb315; --critical: #dc3c3d;
+    }
+    body {
+      margin: 0; min-height: 100vh; padding: 24px; background: var(--bg); color: var(--ink);
+      font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+    main { width: min(100%, 860px); margin: 0 auto; }
+    .topbar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 18px; font-size: 13px; }
+    .topbar a { color: var(--ink-2); text-decoration: none; }
+    .topbar a:hover { color: var(--ink); text-decoration: underline; }
+    h1 { font-size: 24px; margin: 0 0 4px; letter-spacing: -.2px; }
+    .lede { margin: 0 0 20px; color: var(--ink-2); font-size: 14px; line-height: 1.6; }
+    .card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 20px; }
+    .card + .card { margin-top: 16px; }
+    .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px 18px; }
+    .full { grid-column: 1 / -1; }
+    @media (max-width: 640px) { .grid { grid-template-columns: 1fr; } }
+    label, .label { display: block; font-size: 12px; font-weight: 600; color: var(--ink-2); margin-bottom: 6px; }
+    input, select, textarea {
+      display: block; width: 100%; padding: 10px 12px; border: 1px solid var(--field); border-radius: 8px;
+      background: #fff; color: var(--ink); font-family: inherit; font-size: 14px; line-height: 1.5; outline: none;
+      transition: border-color .2s, box-shadow .2s;
+    }
+    input:focus, select:focus, textarea:focus, button:focus-visible, summary:focus-visible {
+      border-color: var(--gold); box-shadow: 0 0 0 3px rgba(185,154,98,.18); outline: none;
+    }
+    textarea { min-height: 110px; resize: vertical; }
+    .hint { font-size: 12px; color: var(--ink-2); margin-top: 6px; line-height: 1.5; }
+    .side { display: inline-flex; border: 1px solid var(--field); border-radius: 8px; overflow: hidden; }
+    .side input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+    .side label {
+      margin: 0; padding: 9px 18px; font-size: 13px; font-weight: 600; color: var(--ink-2); cursor: pointer;
+    }
+    .side input:checked + label { background: var(--navy); color: #fff; }
+    .side input:focus-visible + label { box-shadow: inset 0 0 0 2px var(--gold); }
+    details.paste summary { cursor: pointer; font-size: 13px; font-weight: 600; color: var(--ink-2); }
+    details.paste[open] summary { margin-bottom: 10px; }
+    .actions { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; margin-top: 18px; }
+    .examples { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; font-size: 12px; color: var(--ink-2); }
+    .chip-btn {
+      border: 1px solid var(--field); background: #fff; color: var(--ink); border-radius: 999px;
+      padding: 6px 12px; font-size: 12px; cursor: pointer;
+    }
+    .chip-btn:hover { border-color: var(--gold); }
+    button.primary {
+      border: 0; border-radius: 8px; padding: 13px 22px; background: var(--navy); color: #fff;
+      font-size: 13px; font-weight: 700; letter-spacing: .4px; cursor: pointer;
+    }
+    button.primary:not(:disabled):hover { background: var(--navy-hover); }
+    button.primary:disabled { opacity: .5; cursor: not-allowed; }
+    .notice { margin-top: 14px; padding: 12px 14px; border-radius: 8px; font-size: 13px; line-height: 1.6; }
+    .notice.error { color: #a33c36; background: #fff7f5; border: 1px solid #f0d7d2; }
+    .notice.info { color: var(--ink-2); background: #faf8f3; border: 1px solid var(--line); }
+    [hidden] { display: none !important; }
+
+    /* ---- result ---- */
+    .hero { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px 28px; }
+    .score { font-size: 64px; font-weight: 650; line-height: 1; letter-spacing: -2px; }
+    .score small { font-size: 20px; font-weight: 500; color: var(--ink-2); letter-spacing: 0; }
+    .score-label { font-size: 13px; color: var(--ink-2); margin-top: 6px; }
+    .badges { display: flex; flex-wrap: wrap; gap: 8px; padding-bottom: 6px; }
+    .badge {
+      display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 999px;
+      border: 1px solid var(--line); font-size: 13px; font-weight: 600; background: #faf8f3;
+    }
+    .badge .icon { width: 18px; height: 18px; border-radius: 50%; display: inline-grid; place-items: center;
+      font-size: 11px; color: #fff; }
+    .section-title { font-size: 13px; font-weight: 700; margin: 22px 0 10px; }
+    .segbar { display: flex; gap: 2px; height: 28px; }
+    .seg { border-radius: 4px; display: flex; align-items: center; padding-left: 8px; font-size: 12px;
+      font-weight: 700; white-space: nowrap; min-width: 0; }
+    .seg.fav { background: var(--fav); color: #fff; }
+    .seg.neutral { background: var(--neutral); color: var(--ink); }
+    .seg.unfav { background: var(--unfav); color: #fff; }
+    .legend { display: flex; flex-wrap: wrap; gap: 6px 18px; margin-top: 8px; font-size: 12px; color: var(--ink-2); }
+    .legend span::before { content: ""; display: inline-block; width: 10px; height: 10px; border-radius: 2px;
+      margin-right: 6px; vertical-align: -1px; background: var(--swatch); }
+    .tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 18px; }
+    @media (max-width: 640px) { .tiles { grid-template-columns: 1fr; } }
+    .tile { border: 1px solid var(--line); border-radius: 10px; padding: 14px; }
+    .tile .label { margin: 0 0 4px; }
+    .tile .value { font-size: 26px; font-weight: 650; }
+    .tile .sub { font-size: 12px; color: var(--ink-2); margin-top: 2px; }
+    .drivers { display: grid; grid-template-columns: minmax(140px, 200px) 1fr; gap: 6px 12px; align-items: center; font-size: 13px; }
+    .track { position: relative; height: 22px; }
+    .track::before { content: ""; position: absolute; left: 50%; top: 0; bottom: 0; width: 1px; background: #cfcbc2; }
+    .bar { position: absolute; top: 4px; height: 14px; }
+    .bar.pos { left: 50%; background: var(--fav); border-radius: 0 4px 4px 0; }
+    .bar.neg { right: 50%; background: var(--unfav); border-radius: 4px 0 0 4px; }
+    .bar-val { position: absolute; top: 2px; font-size: 12px; font-weight: 600; color: var(--ink); white-space: nowrap; }
+    .axis-note { display: flex; justify-content: space-between; font-size: 11px; color: var(--ink-2); margin: 6px 0 0; }
+    ul.notes { margin: 6px 0 0; padding-left: 18px; font-size: 13px; color: var(--ink-2); line-height: 1.6; }
+    details.how { margin-top: 20px; font-size: 13px; }
+    details.how summary { cursor: pointer; font-weight: 600; color: var(--ink-2); }
+    table { border-collapse: collapse; width: 100%; margin-top: 10px; font-size: 13px; }
+    th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
+    th { color: var(--ink-2); font-weight: 600; width: 40%; }
+    code.header { display: block; white-space: pre-wrap; overflow-wrap: anywhere; background: #faf8f3;
+      border: 1px solid var(--line); border-radius: 8px; padding: 10px; margin-top: 8px; font-size: 12px; }
+    .disclaimer { margin-top: 20px; padding: 12px 14px; border-left: 3px solid var(--gold); background: #faf8f3;
+      font-size: 12px; color: var(--ink-2); line-height: 1.6; }
+  </style>
+</head>
+<body>
+<main>
+  <div class="topbar">
+    <a href="/">&larr; Legal Query</a>
+    <span>Barrister-AI</span>
+  </div>
+  <h1>Litigation Risk Assessment</h1>
+  <p class="lede" id="lede">Estimate how likely a High Court judgement is to go your way, based on patterns in
+    past decisions of that court. Describe the case as it stands at filing; nothing about its outcome.</p>
+
+  <form class="card" id="riskForm" novalidate>
+    <div class="grid">
+      <div>
+        <label for="court">Court</label>
+        <select id="court">
+          <option value="delhi">Delhi High Court</option>
+          <option value="calcutta">Calcutta High Court (West Bengal)</option>
+        </select>
+      </div>
+      <div>
+        <span class="label" id="sideLabel">Your side</span>
+        <div class="side" role="radiogroup" aria-labelledby="sideLabel">
+          <input type="radio" id="sidePet" name="side" value="petitioner" checked>
+          <label for="sidePet">Petitioner / Appellant</label>
+          <input type="radio" id="sideRes" name="side" value="respondent">
+          <label for="sideRes">Respondent</label>
+        </div>
+      </div>
+      <div>
+        <label for="caseType">Case type</label>
+        <input id="caseType" list="caseTypes" maxlength="500" autocomplete="off"
+          placeholder="e.g. W.P.(C), BAIL APPLN., CRL.M.C.">
+        <datalist id="caseTypes"></datalist>
+        <div class="hint">As in the case number prefix. Suggestions show how many past cases each has.</div>
+      </div>
+      <div>
+        <label for="filed">Filing date</label>
+        <input id="filed" type="date">
+        <div class="hint">Date of registration. Leave blank if unknown.</div>
+      </div>
+      <div>
+        <label for="petitioner">Petitioner</label>
+        <input id="petitioner" maxlength="500" placeholder="e.g. RAHUL KUMAR">
+      </div>
+      <div>
+        <label for="respondent">Respondent</label>
+        <input id="respondent" maxlength="500" placeholder="e.g. STATE (GOVT. OF NCT OF DELHI)">
+      </div>
+      <div>
+        <label for="petitionerCounsel">Petitioner's representation</label>
+        <select id="petitionerCounsel">
+          <option value="advocate">Represented by an advocate</option>
+          <option value="none">No counsel appeared</option>
+          <option value="in_person">Appearing in person</option>
+        </select>
+      </div>
+      <div>
+        <label for="respondentCounsel">Respondent's representation</label>
+        <select id="respondentCounsel">
+          <option value="advocate">Represented by an advocate</option>
+          <option value="none">No counsel appeared</option>
+          <option value="in_person">Appearing in person</option>
+        </select>
+      </div>
+      <details class="paste full" id="pasteBox">
+        <summary>Have the case header? Paste it for a sharper estimate (optional)</summary>
+        <textarea id="description" maxlength="10000"
+          placeholder="IN THE HIGH COURT OF DELHI AT NEW DELHI + W.P.(C) 5678/2024 ACME INFRA PVT. LTD. ..... Petitioner Through: Mr. C. Mehta, Sr. Advocate versus UNION OF INDIA &amp; ORS. ..... Respondents Through: Mr. D. Rao, CGSC"></textarea>
+        <div class="hint">The parties and counsel block from the top of the cause list or judgment. When
+          given, it replaces the representation choices above. Order or decision text is ignored.</div>
+      </details>
+    </div>
+    <div class="actions">
+      <div class="examples" id="examples">Try an example:</div>
+      <button class="primary" id="submitBtn" type="submit" disabled>ASSESS RISK</button>
+    </div>
+    <div class="notice info" id="modelNotice" hidden></div>
+    <div class="notice error" id="errorBox" role="alert" hidden></div>
+  </form>
+
+  <section class="card" id="result" aria-live="polite" hidden>
+    <div class="hero">
+      <div>
+        <div class="score" id="score"></div>
+        <div class="score-label" id="scoreLabel"></div>
+      </div>
+      <div class="badges">
+        <span class="badge" id="bandBadge"></span>
+        <span class="badge" id="confBadge"></span>
+      </div>
+    </div>
+
+    <div class="section-title">How the judgement is likely to go</div>
+    <div class="segbar" id="segbar" role="img"></div>
+    <div class="legend" id="segLegend"></div>
+
+    <div class="tiles">
+      <div class="tile">
+        <div class="label">Decisiveness</div>
+        <div class="value" id="decisive"></div>
+        <div class="sub">chance the case ends with a clear winner at all</div>
+      </div>
+      <div class="tile">
+        <div class="label">If there is a clear winner</div>
+        <div class="value" id="conditional"></div>
+        <div class="sub">chance that winner is you</div>
+      </div>
+    </div>
+
+    <div class="section-title">What moved the score</div>
+    <div class="drivers" id="drivers"></div>
+    <div class="axis-note"><span>&larr; lowers your chances</span><span>raises your chances &rarr;</span></div>
+
+    <div id="notesWrap" hidden>
+      <div class="section-title">Why confidence is reduced</div>
+      <ul class="notes" id="notes"></ul>
+    </div>
+
+    <details class="how">
+      <summary>How this was computed</summary>
+      <table id="probTable" aria-label="Outcome probabilities"></table>
+      <table id="featTable" aria-label="Inputs the model read"></table>
+      <div class="hint" id="headerNote"></div>
+      <code class="header" id="headerUsed"></code>
+      <table id="modelTable" aria-label="Model"></table>
+    </details>
+
+    <div class="disclaimer" id="disclaimer">Statistical estimate from past High Court decisions.
+      Not legal advice: it does not read the merits, facts or law of your case.</div>
+  </section>
+</main>
+
+<script>
+  const API_BASE_URL = (
+    window.BARRISTER_API_URL
+    || (window.location.hostname
+      ? `${window.location.protocol}//${window.location.hostname}:8000`
+      : "http://127.0.0.1:8000")
+  ).replace(/\/+$/, "");
+  const RISK_URL = `${API_BASE_URL}/barristerai/risk`;
+  const META_URL = `${API_BASE_URL}/barristerai/risk/meta`;
+
+  const $ = (id) => document.getElementById(id);
+  const form = $("riskForm"), button = $("submitBtn"), errorBox = $("errorBox");
+  const textFields = ["caseType", "petitioner", "respondent", "description"];
+  let isSubmitting = false;
+
+  function el(tag, props = {}, ...children) {
+    const node = document.createElement(tag);
+    for (const [k, v] of Object.entries(props)) {
+      if (k === "style") for (const [prop, val] of Object.entries(v)) node.style.setProperty(prop, val);
+      else if (k in node) node[k] = v;
+      else node.setAttribute(k, v);
+    }
+    for (const child of children) node.append(child);
+    return node;
+  }
+  const pct = (p) => `${Math.round(p * 100)}%`;
+  const signed = (x) => {
+    const r = Math.round(x * 10) / 10;  // so -0.04 prints as 0.0, not −0.0
+    return `${r > 0 ? "+" : r < 0 ? "−" : ""}${Math.abs(r).toFixed(1)}`;
+  };
+
+  function updateSubmitState() {
+    const hasInput = textFields.some((id) => $(id).value.trim().length > 0);
+    button.disabled = isSubmitting || !hasInput;
+  }
+  textFields.forEach((id) => $(id).addEventListener("input", updateSubmitState));
+
+  // ---- per-court text, placeholders and examples ----
+  // Delhi examples: the worked cases from the Legal Risk Predictor notebook.
+  const BAIL_HEADER = "IN THE HIGH COURT OF DELHI AT NEW DELHI + BAIL APPLN. 1234/2025 RAHUL KUMAR ..... Petitioner Through: ";
+  const DELHI_EXAMPLES = {
+    bail: { label: "Bail, with counsel", side: "petitioner", caseType: "BAIL APPLN.", filed: "2025-03-15", petitioner: "RAHUL KUMAR",
+      respondent: "STATE (GOVT. OF NCT OF DELHI)", petitionerCounsel: "advocate", respondentCounsel: "advocate",
+      description: BAIL_HEADER + "Mr. A. Sharma, Advocate versus STATE (GOVT. OF NCT OF DELHI) ..... Respondent Through: Mr. B. Singh, APP for the State" },
+    bailNone: { label: "Bail, no counsel", side: "petitioner", caseType: "BAIL APPLN.", filed: "2025-03-15", petitioner: "RAHUL KUMAR",
+      respondent: "STATE (GOVT. OF NCT OF DELHI)", petitionerCounsel: "none", respondentCounsel: "advocate",
+      description: BAIL_HEADER + "None versus STATE (GOVT. OF NCT OF DELHI) ..... Respondent Through: Mr. B. Singh, APP for the State" },
+    writ: { label: "Writ vs Union, as respondent", side: "respondent", caseType: "W.P.(C)", filed: "2024-08-02", petitioner: "ACME INFRA PVT. LTD.",
+      respondent: "UNION OF INDIA & ORS.", petitionerCounsel: "advocate", respondentCounsel: "advocate",
+      description: "IN THE HIGH COURT OF DELHI AT NEW DELHI + W.P.(C) 5678/2024 ACME INFRA PVT. LTD. ..... Petitioner Through: Mr. C. Mehta, Sr. Advocate versus UNION OF INDIA & ORS. ..... Respondents Through: Mr. D. Rao, CGSC" },
+  };
+  // Calcutta examples: real 2024-25 test cases (demo workbook rows 6, 2 and 13), unseen in training.
+  const CALCUTTA_EXAMPLES = {
+    bail: {"label": "Anticipatory bail, with counsel", "side": "petitioner", "caseType": "CRM", "filed": "2024-07-10", "petitioner": "LALCHAND BADHA MOLLA @ CHOTTU", "respondent": "THE STATE OF WEST BENGAL", "petitionerCounsel": "advocate", "respondentCounsel": "advocate", "description": "56 Ct No. 29 SB CRM ( A ) 2405 of 2024 Lalchand Badha Molla @ Chottu Vs. The State of West Bengal Mr. Pritom Roy Ms. Triparna Roy … for the petitioner. Mr. Subrata Roy Mr. Atanu Ghosh … for the State Mr. Abhijit Singh … for the de facto complainant"},
+    writ: {"label": "Writ vs the State", "side": "petitioner", "caseType": "WPA", "filed": "2023-02-17", "petitioner": "GOLAM AMBIA", "respondent": "STATE OF WEST BENGAL AND ORS.", "petitionerCounsel": "advocate", "respondentCounsel": "advocate", "description": "Ct. No. 18 adeb W.P.A. 4162 of 2023 Golam Ambia Vs. The State of West Bengal & Ors. Mr. Gouranga Kumar Das …for the petitioner Mr. Bhaskar Prasad Vaisya Mr. Arindam Chattopadhyay …for the State Dr. Sutanu Kumar Patra Ms. Supriya Dubey …for the WBCSSC"},
+    appeal: {"label": "Appeal vs Union, as respondent", "side": "respondent", "caseType": "MAT", "filed": "2024-05-24", "petitioner": "RAMA MONDAL", "respondent": "UNION OF INDIA AND ORS.", "petitionerCounsel": "advocate", "respondentCounsel": "advocate", "description": "S.D. Ct. No. 26 M.A.T. 1121 of 2024 with CAN 1 of 2024 Rama Mondal Vs. Union of India & Ors. Mr. Imtiaz Ahmed Mr. Aninda Sundar Das Ms. Paromita Mondal …For the appellant Mr. Arijit Majumdar ..For the Union of India Appeal is directed against"},
+  };
+  const COURT_UI = {
+    delhi: {
+      lede: "Estimate how likely a Delhi High Court judgement is to go your way, based on patterns in about 280,000 past decisions. Describe the case as it stands at filing; nothing about its outcome.",
+      caseType: "e.g. W.P.(C), BAIL APPLN., CRL.M.C.", petitioner: "e.g. RAHUL KUMAR",
+      respondent: "e.g. STATE (GOVT. OF NCT OF DELHI)",
+      header: "IN THE HIGH COURT OF DELHI AT NEW DELHI + W.P.(C) 5678/2024 ACME INFRA PVT. LTD. ..... Petitioner Through: Mr. C. Mehta, Sr. Advocate versus UNION OF INDIA & ORS. ..... Respondents Through: Mr. D. Rao, CGSC",
+      examples: DELHI_EXAMPLES,
+    },
+    calcutta: {
+      lede: "Estimate how likely a Calcutta High Court (West Bengal) judgement is to go your way, based on patterns in about 336,000 past decisions. Describe the case as it stands at filing; nothing about its outcome.",
+      caseType: "e.g. WPA, CRM, CRR, MAT", petitioner: "e.g. SUKDEB BAG & ORS.",
+      respondent: "e.g. THE STATE OF WEST BENGAL & ORS.",
+      header: "WPA 12849 of 2025 Tanmoy Das -vs- The State of West Bengal & Ors. Mr. A. Roy …for the petitioner Ms. B. Dey …for the State",
+      examples: CALCUTTA_EXAMPLES,
+    },
+  };
+  const currentCourt = () => $("court").value;
+
+  function renderExamples() {
+    const box = $("examples");
+    const examples = COURT_UI[currentCourt()].examples;
+    box.replaceChildren("Try an example:", ...Object.entries(examples).map(([key, ex]) =>
+      el("button", { type: "button", className: "chip-btn", onclick: () => runExample(ex) }, ex.label)));
+  }
+
+  function runExample(ex) {
+    $(ex.side === "petitioner" ? "sidePet" : "sideRes").checked = true;
+    for (const k of ["caseType", "petitioner", "respondent", "petitionerCounsel", "respondentCounsel", "description"]) $(k).value = ex[k];
+    $("filed").value = ex.filed;
+    $("pasteBox").open = Boolean(ex.description);
+    updateSubmitState();
+    form.requestSubmit();
+  }
+
+  function applyCourt() {
+    const ui = COURT_UI[currentCourt()];
+    $("lede").textContent = ui.lede;
+    $("caseType").placeholder = ui.caseType;
+    $("petitioner").placeholder = ui.petitioner;
+    $("respondent").placeholder = ui.respondent;
+    $("description").placeholder = ui.header;
+    renderExamples();
+    $("result").hidden = true;
+    errorBox.hidden = true;
+    const url = new URL(window.location.href);
+    url.searchParams.set("court", currentCourt());
+    window.history.replaceState(null, "", url);
+    loadMeta();
+  }
+
+  // ---- model metadata: case-type suggestions, availability ----
+  let metaRequest = 0;
+  async function loadMeta() {
+    const ticket = ++metaRequest;
+    const notice = $("modelNotice");
+    const list = $("caseTypes");
+    list.replaceChildren();
+    notice.hidden = true;
+    try {
+      const resp = await fetch(`${META_URL}?court=${encodeURIComponent(currentCourt())}`);
+      const data = await resp.json().catch(() => ({}));
+      if (ticket !== metaRequest) return;  // the court changed while this was loading
+      if (!resp.ok) throw new Error(data.detail || `Risk model unavailable (${resp.status})`);
+      for (const ct of data.case_types || []) {
+        list.append(el("option", { value: ct.case_type, label: `${ct.n.toLocaleString("en-IN")} past cases` }));
+      }
+    } catch (error) {
+      if (ticket !== metaRequest) return;
+      notice.textContent = `Could not reach the risk model: ${error.message}`;
+      notice.hidden = false;
+    }
+  }
+
+  // ---- rendering ----
+  const SIDE_NAME = { petitioner: "petitioner", respondent: "respondent" };
+  const CONF = {
+    High: { color: "var(--good)", icon: "✓" },
+    Medium: { color: "var(--warning)", icon: "!" },
+    Low: { color: "var(--critical)", icon: "✕" },
+  };
+
+  function renderSegments(r) {
+    const parts = [
+      { cls: "fav", name: "Favourable to you", p: r.p_favourable, swatch: "var(--fav)" },
+      { cls: "neutral", name: "No clear winner", p: r.p_no_clear_winner, swatch: "var(--neutral)" },
+      { cls: "unfav", name: "Unfavourable to you", p: r.p_unfavourable, swatch: "var(--unfav)" },
+    ];
+    const bar = $("segbar"), legend = $("segLegend");
+    bar.replaceChildren(); legend.replaceChildren();
+    bar.setAttribute("aria-label", parts.map((x) => `${x.name} ${pct(x.p)}`).join(", "));
+    for (const x of parts) {
+      if (x.p <= 0) continue;
+      bar.append(el("div", { className: `seg ${x.cls}`, title: `${x.name}: ${pct(x.p)}`, style: { flex: `${x.p} 1 0` } },
+        x.p >= 0.08 ? pct(x.p) : ""));
+      legend.append(el("span", { style: { "--swatch": x.swatch } }, x.name));
+    }
+  }
+
+  function renderDrivers(drivers) {
+    const wrap = $("drivers");
+    wrap.replaceChildren();
+    const top = drivers.slice(0, 6);
+    const maxAbs = Math.max(5, ...top.map((d) => Math.abs(d.points)));
+    for (const d of top) {
+      const half = (Math.abs(d.points) / maxAbs) * 38; // % of the track; the rest of each half holds the label
+      const pos = d.points >= 0;
+      const tip = `${d.feature}: ${signed(d.points)} points of Risk Score`;
+      const track = el("div", { className: "track", title: tip, role: "img", "aria-label": tip },
+        el("div", { className: `bar ${pos ? "pos" : "neg"}`, style: { width: `${half}%` } }),
+        el("span", { className: "bar-val", style: pos ? { left: `calc(50% + ${half}% + 6px)` } : { right: `calc(50% + ${half}% + 6px)` } },
+          signed(d.points)));
+      wrap.append(el("div", {}, d.feature), track);
+    }
+  }
+
+  function rows(table, pairs) {
+    table.replaceChildren(...pairs.map(([k, v]) => el("tr", {}, el("th", { scope: "row" }, k), el("td", {}, String(v ?? "—")))));
+  }
+
+  function renderResult(r) {
+    $("score").replaceChildren(String(r.risk_score), el("small", {}, " / 100"));
+    $("scoreLabel").textContent = `Risk Score: chance of a judgement in favour of the ${SIDE_NAME[r.side]}`;
+    $("bandBadge").replaceChildren(r.band);
+    const conf = CONF[r.confidence] || CONF.Low;
+    $("confBadge").replaceChildren(
+      el("span", { className: "icon", style: { background: conf.color }, "aria-hidden": "true" }, conf.icon),
+      `${r.confidence} confidence`);
+    renderSegments(r);
+    $("decisive").textContent = `${r.decisiveness}%`;
+    $("conditional").textContent = pct(r.conditional_win_rate);
+    renderDrivers(r.drivers || []);
+
+    const notes = r.confidence_notes || [];
+    $("notesWrap").hidden = notes.length === 0;
+    $("notes").replaceChildren(...notes.map((n) => el("li", {}, n)));
+
+    rows($("probTable"), [
+      ["P(favourable)", pct(r.p_favourable)], ["P(no clear winner)", pct(r.p_no_clear_winner)],
+      ["P(unfavourable)", pct(r.p_unfavourable)],
+    ]);
+    const f = r.features_used || {};
+    rows($("featTable"), [
+      ["Case type", f.case_type], ["Petitioner type", f.pet_kind], ["Respondent type", f.res_kind],
+      ["Petitioner counsel", f.pet_counsel], ["Respondent counsel", f.res_counsel],
+      ["Judge (from header)", f.judge], ["Filing year", f.filing_year],
+    ]);
+    $("headerNote").textContent = r.header_composed
+      ? "Case header composed from the form fields:" : "Case header you pasted (before cleaning):";
+    $("headerUsed").textContent = r.header_used || "";
+    const m = r.model || {};
+    const modelRows = [
+      ["Court", m.court_name],
+      ["Trained on", m.trained_on],
+      ["Accuracy on later cases", m.test_accuracy != null ? `${(m.test_accuracy * 100).toFixed(1)}%, ${m.test_split || "held-out test set"}` : null],
+      ["Ranking quality (mean AUC)", m.test_mean_auc != null ? m.test_mean_auc.toFixed(3) : null],
+    ];
+    if (m.contested_test_accuracy != null) {
+      modelRows.push(["Contested cases only", `${(m.contested_test_accuracy * 100).toFixed(1)}% accuracy, mean AUC ${m.contested_test_mean_auc.toFixed(3)} (excludes "no one appears" dismissals)`]);
+    }
+    rows($("modelTable"), modelRows);
+    if (r.disclaimer) $("disclaimer").textContent = r.disclaimer;
+    $("result").hidden = false;
+  }
+
+  form.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    if (isSubmitting || button.disabled) return;
+    isSubmitting = true;
+    updateSubmitState();
+    button.textContent = "ASSESSING…";
+    errorBox.hidden = true;
+    const payload = {
+      court: currentCourt(),
+      side: form.querySelector("input[name=side]:checked").value,
+      caseType: $("caseType").value.trim(),
+      petitioner: $("petitioner").value.trim(),
+      respondent: $("respondent").value.trim(),
+      petitionerCounsel: $("petitionerCounsel").value,
+      respondentCounsel: $("respondentCounsel").value,
+      dateOfRegistration: $("filed").value,
+      description: $("description").value.trim(),
+    };
+    try {
+      const resp = await fetch(RISK_URL, {
+        method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload),
+      });
+      const data = await resp.json().catch(() => ({}));
+      if (!resp.ok) {
+        const detail = Array.isArray(data.detail) ? data.detail.map((d) => d.msg).join("; ") : data.detail;
+        throw new Error(detail || `Request failed (${resp.status})`);
+      }
+      renderResult(data);
+      $("result").scrollIntoView({ behavior: "smooth", block: "start" });
+    } catch (error) {
+      $("result").hidden = true;
+      errorBox.textContent = `${error.message}`;
+      errorBox.hidden = false;
+    } finally {
+      isSubmitting = false;
+      button.textContent = "ASSESS RISK";
+      updateSubmitState();
+    }
+  });
+
+  $("court").addEventListener("change", applyCourt);
+  const requestedCourt = new URLSearchParams(window.location.search).get("court");
+  if (requestedCourt && COURT_UI[requestedCourt]) $("court").value = requestedCourt;
+  updateSubmitState();
+  applyCourt();
+</script>
+</body>
+</html>

@@ -20,18 +20,32 @@ def get_home_html_path() -> Path:
     return TEMPLATES_DIR / "index.html"
 
 
-def load_home_html(api_base_url: str | None = None) -> str:
-    """Load and return the HTML content for the home UI."""
-    home_path = get_home_html_path()
-    if not home_path.exists():
-        raise FileNotFoundError(f"UI template not found: {home_path}")
-    html = home_path.read_text(encoding="utf-8")
+def get_risk_html_path() -> Path:
+    """Return the path to the Risk Assessment page template."""
+    return TEMPLATES_DIR / "risk.html"
+
+
+def _render_template(path: Path, api_base_url: str | None = None) -> str:
+    """Read a UI template and inject the configured API base URL, if any."""
+    if not path.exists():
+        raise FileNotFoundError(f"UI template not found: {path}")
+    html = path.read_text(encoding="utf-8")
 
     configured_url = api_base_url or os.getenv("BARRISTER_API_URL")
     if configured_url:
         config_tag = f"<script>window.BARRISTER_API_URL = {json.dumps(configured_url.rstrip('/'))};</script>\n</head>"
         html = html.replace("</head>", config_tag, 1)
     return html
+
+
+def load_home_html(api_base_url: str | None = None) -> str:
+    """Load and return the HTML content for the home UI."""
+    return _render_template(get_home_html_path(), api_base_url)
+
+
+def load_risk_html(api_base_url: str | None = None) -> str:
+    """Load and return the HTML content for the Risk Assessment page."""
+    return _render_template(get_risk_html_path(), api_base_url)
 
 
 def create_app(api_base_url: str | None = None) -> FastAPI:
@@ -46,6 +60,11 @@ def create_app(api_base_url: str | None = None) -> FastAPI:
     @application.get("/index.html", response_class=HTMLResponse, include_in_schema=False)
     def home() -> HTMLResponse:
         return HTMLResponse(content=load_home_html(api_base_url=api_base_url))
+
+    @application.get("/risk", response_class=HTMLResponse)
+    @application.get("/risk.html", response_class=HTMLResponse, include_in_schema=False)
+    def risk() -> HTMLResponse:
+        return HTMLResponse(content=load_risk_html(api_base_url=api_base_url))
 
     return application
 

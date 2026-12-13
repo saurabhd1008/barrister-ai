@@ -31,10 +31,21 @@ Broken into small, testable submodules with dependency injection:
 
 ### 5. REST API (`api/`)
 - `app.py`: FastAPI REST API (`create_api_app`, `app`), Uvicorn runner (`serve_api`), and query processor (`process_query`) with `GET /health` and `POST /baristerai/query`.
+- Risk routes: `POST /barristerai/risk` (`RiskRequest`; alias `/baristerai/risk`) and `GET /barristerai/risk/meta`. `create_api_app(risk_service=...)` accepts any object with `assess(**kwargs)` / `meta()` for tests; the default loads the risk model lazily, so the API starts without it (risk routes then return 503).
 
 ### 6. Web UI (`ui/`)
-- `app.py`: FastAPI Web UI server (`create_app`, `app`, `serve_ui`) and template loader (`load_home_html`) serving `index.html` and `/health`.
+- `app.py`: FastAPI Web UI server (`create_app`, `app`, `serve_ui`) and template loaders (`load_home_html`, `load_risk_html`) serving `index.html`, `/risk` and `/health`.
 - `templates/index.html`: Legal query submission interface calling `${API_BASE_URL}/baristerai/query`.
+- `templates/risk.html`: Litigation Risk Assessment form calling `${API_BASE_URL}/barristerai/risk` and `/barristerai/risk/meta`.
 
 ### 7. CLI Entry Point (`main.py`)
-Provides subcommands: `info`, `parse-citation`, `validate-citation`, `search`, `serve-api`, and `serve-ui`.
+Provides subcommands: `info`, `parse-citation`, `validate-citation`, `search`, `assess-risk`, `serve-api`, and `serve-ui`.
+
+### 8. Litigation Risk Prediction (`risk_prediction/`)
+Serves the Legal Risk Predictor (Open India Law data), one model per court: Delhi High Court (the notebook PoC) and Calcutta High Court (West Bengal). For a case and the user's side, the probability that the final judgement is favourable, unfavourable, or has no clear winner.
+- `features.py`: the notebook's feature code, copied verbatim (header cleaning with leakage guards, party type, counsel status, case type, filing year), plus `compose_header` which builds a judgment-style header from form fields.
+- `features_calcutta.py`: the same feature columns for Calcutta orders (header cut at the first sentence of order narrative, registry stamps such as `[ALLOWED]` / `DNP` removed, Calcutta counsel and judge parsing, West Bengal public bodies), the Calcutta outcome map and a Calcutta-style `compose_header`.
+- `model.py`: `COURTS` registry (`court_of`, per-court features, header composer and disclaimer); `RiskModel` (average of logistic regression and stacked gradient boosting, base-rate recalibrated on Jan–Mar 2024), Risk Score / band / confidence / feature-group ablation drivers, `get_risk_model(court)` lazy per-court cache and `assess_case(court=...)`. The bundle's `court` key says which court it serves.
+- Model files: `models/legal_risk_model.joblib` and `models/legal_risk_model_card.json`, written by `scripts/pipelines/risk_predictor/export_risk_model.py` from the notebook's saved model (path overridable with `RISK_MODEL_PATH`). Requires scikit-learn 1.9.x.
+- Calcutta model files: `models/legal_risk_model_calcutta.joblib` + `_card.json`, written by `scripts/pipelines/risk_predictor/train_calcutta_model.py` (same recipe and time split; override with `RISK_MODEL_CALCUTTA_PATH`). Reports go to `~/open_india_law/legal_risk_predictor/calcutta/`.
+- Held-out test (decisions Apr 2024–2025): Delhi accuracy 50.3%, mean one-vs-rest AUC 0.645 (case-type baseline: 43.2%, 0.616). Calcutta accuracy 63.8%, mean AUC 0.808 (baseline 51.2%, 0.666); contested cases only (no "no one appears" dismissals) 59.0%, 0.757.

@@ -36,10 +36,14 @@
       line-height: 1.7; white-space: pre-wrap; overflow-wrap: anywhere;
     }
     #result.error { color: #a33c36; background: #fff7f5; border-color: #f0d7d2; }
+    .nav { display: flex; justify-content: flex-end; margin-bottom: 12px; font-size: 13px; }
+    .nav a { color: #5b6672; text-decoration: none; }
+    .nav a:hover { color: #172536; text-decoration: underline; }
   </style>
 </head>
 <body>
   <form class="query-form" id="queryForm">
+    <nav class="nav"><a href="/risk">Litigation Risk Assessment &rarr;</a></nav>
     <textarea id="query" name="query" required maxlength="10000"
       placeholder="Enter your legal query…"></textarea>
     <div class="actions">

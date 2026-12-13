@@ -23,6 +23,15 @@ REPORTS_DIR = ROOT_DIR / "reports"
 MODELS_DIR = ROOT_DIR / "models"
 LOGS_DIR = ROOT_DIR / "logs"
 
+# Litigation risk predictor bundle (written by scripts/pipelines/risk_predictor/export_risk_model.py)
+RISK_MODEL_PATH = Path(os.getenv("RISK_MODEL_PATH", str(MODELS_DIR / "legal_risk_model.joblib")))
+RISK_MODEL_CARD_PATH = RISK_MODEL_PATH.with_name(f"{RISK_MODEL_PATH.stem}_card.json")
+# Calcutta High Court (West Bengal) bundle (written by scripts/pipelines/risk_predictor/train_calcutta_model.py)
+RISK_MODEL_CALCUTTA_PATH = Path(
+    os.getenv("RISK_MODEL_CALCUTTA_PATH", str(MODELS_DIR / "legal_risk_model_calcutta.joblib"))
+)
+RISK_MODEL_PATHS = {"delhi": RISK_MODEL_PATH, "calcutta": RISK_MODEL_CALCUTTA_PATH}
+
 
 @dataclass(frozen=True)
 class DatabaseConfig:

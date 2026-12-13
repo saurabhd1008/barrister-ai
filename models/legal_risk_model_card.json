@@ -1,0 +1,294 @@
+{
+  "name": "Barrister-AI Litigation Risk Predictor (PoC)",
+  "court": "Delhi High Court",
+  "trained_on": "Delhi HC decisions <= 2023 (90%); validated on random 10%; recalibrated Jan-Mar 2024; tested Apr 2024-2025",
+  "versions": {
+    "sklearn": "1.9.0",
+    "numpy": "2.4.6",
+    "pandas": "3.0.3"
+  },
+  "test_metrics": {
+    "split": "test (Apr 2024\u20132025)",
+    "accuracy": 0.503,
+    "macro_f1": 0.4356,
+    "log_loss": 1.0114,
+    "auc_win": 0.6252,
+    "auc_lose": 0.6992,
+    "auc_no_clear": 0.6106,
+    "mean_auc": 0.645
+  },
+  "bands": [
+    "Strongly favourable",
+    "Favourable",
+    "No clear winner likely",
+    "Strongly unfavourable",
+    "Unfavourable",
+    "Balanced / uncertain"
+  ],
+  "case_types": [
+    {
+      "case_type": "W.P.(C)",
+      "n": 55707
+    },
+    {
+      "case_type": "CRL.M.C.",
+      "n": 26948
+    },
+    {
+      "case_type": "W.P.(CRL)",
+      "n": 14239
+    },
+    {
+      "case_type": "BAIL",
+      "n": 12886
+    },
+    {
+      "case_type": "CM(M)",
+      "n": 6969
+    },
+    {
+      "case_type": "ITA",
+      "n": 6323
+    },
+    {
+      "case_type": "MAC.APP.",
+      "n": 6237
+    },
+    {
+      "case_type": "CRL.A.",
+      "n": 5977
+    },
+    {
+      "case_type": "LPA",
+      "n": 4606
+    },
+    {
+      "case_type": "CS(OS)",
+      "n": 4174
+    },
+    {
+      "case_type": "CRL.REV.P.",
+      "n": 3636
+    },
+    {
+      "case_type": "ARB.P.",
+      "n": 3617
+    },
+    {
+      "case_type": "CONT.CAS(C)",
+      "n": 3313
+    },
+    {
+      "case_type": "RFA",
+      "n": 3283
+    },
+    {
+      "case_type": "FAO(OS)",
+      "n": 2999
+    },
+    {
+      "case_type": "O.M.P.",
+      "n": 2998
+    },
+    {
+      "case_type": "RC.REV.",
+      "n": 2532
+    },
+    {
+      "case_type": "LA.APP.",
+      "n": 2478
+    },
+    {
+      "case_type": "FAO",
+      "n": 2349
+    },
+    {
+      "case_type": "CS(COMM)",
+      "n": 1883
+    },
+    {
+      "case_type": "O.M.P.(I)",
+      "n": 1834
+    },
+    {
+      "case_type": "CO.PET.",
+      "n": 1833
+    },
+    {
+      "case_type": "RSA",
+      "n": 1679
+    },
+    {
+      "case_type": "CRL.L.P.",
+      "n": 1598
+    },
+    {
+      "case_type": "C.R.P.",
+      "n": 1162
+    },
+    {
+      "case_type": "MAT.APP.(F.C.)",
+      "n": 989
+    },
+    {
+      "case_type": "CIVIL",
+      "n": 893
+    },
+    {
+      "case_type": "EX.P.",
+      "n": 832
+    },
+    {
+      "case_type": "TR.P.(C.)",
+      "n": 779
+    },
+    {
+      "case_type": "O.M.P.(MISC.)(COMM.)",
+      "n": 774
+    },
+    {
+      "case_type": "WRIT",
+      "n": 697
+    },
+    {
+      "case_type": "RFA(OS)",
+      "n": 568
+    },
+    {
+      "case_type": "CO.APPL.(M)",
+      "n": 544
+    },
+    {
+      "case_type": "CUSAA",
+      "n": 521
+    },
+    {
+      "case_type": "TEST.CAS.",
+      "n": 461
+    },
+    {
+      "case_type": "NONE",
+      "n": 376
+    },
+    {
+      "case_type": "TR.P.(CRL.)",
+      "n": 316
+    },
+    {
+      "case_type": "OMP",
+      "n": 287
+    },
+    {
+      "case_type": "CO.APP.",
+      "n": 274
+    },
+    {
+      "case_type": "CEAC",
+      "n": 228
+    },
+    {
+      "case_type": "EFA(OS)",
+      "n": 211
+    },
+    {
+      "case_type": "ARB.",
+      "n": 193
+    },
+    {
+      "case_type": "EX.F.A.",
+      "n": 180
+    },
+    {
+      "case_type": "MAT.APP.",
+      "n": 152
+    },
+    {
+      "case_type": "CO.A(SB)",
+      "n": 141
+    },
+    {
+      "case_type": "ST.APPL.",
+      "n": 137
+    },
+    {
+      "case_type": "CONT.APP.(C)",
+      "n": 101
+    },
+    {
+      "case_type": "ARB.A.",
+      "n": 91
+    },
+    {
+      "case_type": "TR.P.(C)",
+      "n": 84
+    },
+    {
+      "case_type": "SERTA",
+      "n": 71
+    },
+    {
+      "case_type": "REVIEW",
+      "n": 66
+    },
+    {
+      "case_type": "CCP(CO.)",
+      "n": 62
+    },
+    {
+      "case_type": "RFA(OS)(COMM)",
+      "n": 60
+    },
+    {
+      "case_type": "CRIMINAL",
+      "n": 59
+    },
+    {
+      "case_type": "VAT",
+      "n": 53
+    },
+    {
+      "case_type": "WTA",
+      "n": 50
+    },
+    {
+      "case_type": "CONT.CAS.(CRL)",
+      "n": 50
+    },
+    {
+      "case_type": "O.M.P.(T)",
+      "n": 49
+    },
+    {
+      "case_type": "I.P.A.",
+      "n": 38
+    },
+    {
+      "case_type": "C.A.(COMM.IPD-TM)",
+      "n": 38
+    },
+    {
+      "case_type": "RFA(COMM)",
+      "n": 36
+    },
+    {
+      "case_type": "CRL.O.(CO.)",
+      "n": 32
+    },
+    {
+      "case_type": "C.O.",
+      "n": 26
+    },
+    {
+      "case_type": "EX.S.A.",
+      "n": 24
+    },
+    {
+      "case_type": "FIRST",
+      "n": 24
+    },
+    {
+      "case_type": "CONTEMPT",
+      "n": 22
+    }
+  ]
+}

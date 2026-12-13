@@ -25,6 +25,12 @@ class GraphState(TypedDict):
 
 MAX_RETRY: Final[int] = 2
 
+# Minimum classifier confidence needed to dispatch to an agent. Queries scoring
+# below this are treated as irrelevant. Confidence between this floor and 0.7
+# (e.g. a bare citation such as "Section 138 of the NI Act") still follows the
+# top predicted intent instead of being rejected.
+MIN_INTENT_CONFIDENCE: Final[float] = 0.5
+
 # Nodes
 QUERY_INTENT_NODE: Final[str] = "query_intent"
 QUERTY_REWRITTER_NODE: Final[str] = "query_rewriter"
@@ -49,20 +55,19 @@ class LegalAgenticWorkflow:
         return {"intent_result": intent_result}
 
     # Conditional routing helper function
-    def route_by_intent(self, state: GraphState) -> Literal["citation_validation", "case_summarization", "precedent_search", "query_rewriter"]:
+    def route_by_intent(self, state: GraphState) -> Literal["citation_validation", "case_summarization", "precedent_search", "Irrelevant -> End"]:
         print(f"------- route_by_intent-------")
         intent = state["intent_result"]
         print(f" found intent = {intent}")
         confidence = intent["confidence"]
-        if confidence > .7:
+        if confidence >= MIN_INTENT_CONFIDENCE:
             return intent["intent"].lower()
-        else:
-            return "query_rewriter"
+        return "Irrelevant -> End"
 
     # --- 2. Query Rewriter Agent Node (New) ---
     def query_rewriter_node(self, state: GraphState) -> Dict[str, Any]:
         print(f"[Query_Rewriter] Query did not match any intent: '{state['original_query']}'")
-        return {"Irrelevant -> End"}
+        return {}
         # # Here you would typically call an LLM to rewrite/clarify the query for better matching.
         # # For this demo, we mock-rewrite an unclear query to map to precedent search.
         # rewritten_query = "Find precedents related to: " + state["query"]
@@ -90,10 +95,10 @@ class LegalAgenticWorkflow:
         result = PrecedentSearchAgent().run(state["original_query"], state["intent_result"])
         return {"final_result": result}
 
-    def query_not_relevant(state: GraphState):
-        print(f"\n[{state.get('iterations', 0)}] 🚫 IRRELEVANT QUERY DETECTED")
+    def query_not_relevant(self, state: GraphState) -> Dict[str, Any]:
+        print("\n🚫 IRRELEVANT / LOW-CONFIDENCE QUERY DETECTED")
         msg = "Query not relevant to the uploaded document."
-        return {"final_result": msg}
+        return {"final_result": {"agent": "IrrelevantQueryHandler", "answer": msg}}
 
     def create_agentic_graph(self):
         # Initialize StateGraph
@@ -123,8 +128,9 @@ class LegalAgenticWorkflow:
             }
         )
 
-        # Route from query_rewriter back to query_intent to re-evaluate the intent
-        workflow.add_edge(QUERTY_REWRITTER_NODE, QUERY_INTENT_NODE)
+        # The rewriter is not wired back to query_intent: that looped forever
+        # because the rewrite logic is not implemented yet.
+        workflow.add_edge(QUERTY_REWRITTER_NODE, END)
 
         # Connect execution sub-agents to the terminal end of graph
         workflow.add_edge(CITATION_VALIDATION_NODE, END)

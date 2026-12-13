@@ -12,7 +12,9 @@ from barrister_ai.ui import (
     app,
     create_app,
     get_home_html_path,
+    get_risk_html_path,
     load_home_html,
+    load_risk_html,
     serve_ui,
 )
 
@@ -51,6 +53,29 @@ class TestUIModule(unittest.TestCase):
         resp = custom_client.get("/")
         self.assertEqual(resp.status_code, 200)
         self.assertIn('window.BARRISTER_API_URL = "http://localhost:9000";', resp.text)
+
+    def test_risk_page_served(self) -> None:
+        self.assertTrue(get_risk_html_path().exists())
+        for path in ("/risk", "/risk.html"):
+            resp = self.client.get(path)
+            self.assertEqual(resp.status_code, 200)
+            self.assertIn("text/html", resp.headers["content-type"])
+            self.assertIn('id="riskForm"', resp.text)
+            self.assertIn("/barristerai/risk", resp.text)
+            self.assertIn("Not legal advice", resp.text)
+
+    def test_risk_page_injects_api_url(self) -> None:
+        custom_client = TestClient(create_app(api_base_url="http://localhost:9000/"))
+        resp = custom_client.get("/risk")
+        self.assertIn('window.BARRISTER_API_URL = "http://localhost:9000";', resp.text)
+        self.assertIn('window.BARRISTER_API_URL = "http://localhost:9000";', load_risk_html("http://localhost:9000"))
+
+    def test_home_links_to_risk(self) -> None:
+        self.assertIn('href="/risk"', self.client.get("/").text)
+
+    def test_risk_page_never_injects_unescaped_api_data(self) -> None:
+        html = load_risk_html()
+        self.assertNotIn("innerHTML", html)
 
     def test_serve_ui_starts_uvicorn(self) -> None:
         with patch("barrister_ai.ui.app.uvicorn.run") as mock_run:

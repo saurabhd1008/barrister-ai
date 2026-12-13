@@ -2,6 +2,7 @@
 
 from barrister_ai.api.app import (
     QueryRequest,
+    RiskRequest,
     app,
     create_api_app,
     process_query,
@@ -10,6 +11,7 @@ from barrister_ai.api.app import (
 
 __all__ = [
     "QueryRequest",
+    "RiskRequest",
     "app",
     "create_api_app",
     "process_query",

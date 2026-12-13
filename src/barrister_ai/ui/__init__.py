@@ -5,7 +5,9 @@ from barrister_ai.ui.app import (
     app,
     create_app,
     get_home_html_path,
+    get_risk_html_path,
     load_home_html,
+    load_risk_html,
     serve_ui,
 )
 
@@ -14,6 +16,8 @@ __all__ = [
     "app",
     "create_app",
     "get_home_html_path",
+    "get_risk_html_path",
     "load_home_html",
+    "load_risk_html",
     "serve_ui",
 ]

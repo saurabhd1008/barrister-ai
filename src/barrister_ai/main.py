@@ -7,10 +7,19 @@ import json
 from pathlib import Path
 
 from barrister_ai.api import serve_api
+from barrister_ai.api.app import parse_registration_date
 from barrister_ai.citation_validation import extract_citation_details, validate_citation
 from barrister_ai.config import get_settings
 from barrister_ai.retrieval import LegalPrecedentSearchEngine
+from barrister_ai.risk_prediction import COUNSEL_CHOICES, COURTS, DEFAULT_COURT, SIDES, assess_case
 from barrister_ai.ui import serve_ui
+
+
+def _filing_date(value: str) -> str:
+    try:
+        return parse_registration_date(value)
+    except ValueError as exc:
+        raise argparse.ArgumentTypeError(str(exc)) from exc
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -43,6 +52,23 @@ def build_parser() -> argparse.ArgumentParser:
         default=None,
         help="Optional override path to legal_cases.json.",
     )
+
+    risk_cmd = subparsers.add_parser(
+        "assess-risk",
+        help="Estimate the chance of a favourable Delhi or Calcutta High Court judgement for one side.",
+    )
+    risk_cmd.add_argument("--side", required=True, choices=SIDES, help="The user's side.")
+    risk_cmd.add_argument("--court", default=DEFAULT_COURT, choices=tuple(COURTS),
+                          help="Court whose past decisions to use (default: delhi).")
+    risk_cmd.add_argument("--case-type", default="", help="Case number prefix, e.g. 'W.P.(C)'.")
+    risk_cmd.add_argument("--petitioner", default="", help="Petitioner name.")
+    risk_cmd.add_argument("--respondent", default="", help="Respondent name.")
+    risk_cmd.add_argument("--petitioner-counsel", default="advocate", choices=COUNSEL_CHOICES)
+    risk_cmd.add_argument("--respondent-counsel", default="advocate", choices=COUNSEL_CHOICES)
+    risk_cmd.add_argument("--filed", default="", type=_filing_date,
+                          help="Filing date, dd-mm-yyyy or yyyy-mm-dd.")
+    risk_cmd.add_argument("--description", default="",
+                          help="Optional case header (parties and counsel block).")
 
     api_cmd = subparsers.add_parser("serve-api", help="Serve the Barrister_AI REST API.")
     api_cmd.add_argument("--host", default="127.0.0.1", help="Bind address.")
@@ -90,6 +116,21 @@ def main(argv: list[str] | None = None) -> int:
         engine.initialize()
         results = engine.search(args.query, top_k=args.top_k)
         print(json.dumps(results, indent=2, ensure_ascii=False))
+        return 0
+
+    if args.command == "assess-risk":
+        result = assess_case(
+            court=args.court,
+            side=args.side,
+            case_type=args.case_type,
+            petitioner=args.petitioner,
+            respondent=args.respondent,
+            date_of_registration=args.filed,
+            description=args.description,
+            petitioner_counsel=args.petitioner_counsel,
+            respondent_counsel=args.respondent_counsel,
+        )
+        print(json.dumps(result, indent=2, ensure_ascii=False))
         return 0
 
     if args.command == "serve-api":

@@ -1,0 +1,304 @@
+{
+  "name": "Barrister-AI Litigation Risk Predictor (PoC) - Calcutta High Court",
+  "court": "Calcutta High Court (West Bengal)",
+  "trained_on": "Calcutta HC decisions <= 2023 (90%); validated on random 10%; recalibrated Jan-Mar 2024; tested Apr 2024-2025",
+  "versions": {
+    "sklearn": "1.9.0",
+    "numpy": "2.4.6",
+    "pandas": "3.0.3"
+  },
+  "test_metrics": {
+    "split": "test (Apr 2024\u20132025)",
+    "accuracy": 0.6377,
+    "macro_f1": 0.6043,
+    "log_loss": 0.7864,
+    "auc_win": 0.7917,
+    "auc_lose": 0.8005,
+    "auc_no_clear": 0.8306,
+    "mean_auc": 0.8076
+  },
+  "test_metrics_contested": {
+    "split": "test, contested only (Apr 2024\u20132025)",
+    "accuracy": 0.5896,
+    "macro_f1": 0.553,
+    "log_loss": 0.8832,
+    "auc_win": 0.7559,
+    "auc_lose": 0.7205,
+    "auc_no_clear": 0.7935,
+    "mean_auc": 0.7566
+  },
+  "bands": [
+    "Strongly favourable",
+    "Favourable",
+    "No clear winner likely",
+    "Strongly unfavourable",
+    "Unfavourable",
+    "Balanced / uncertain"
+  ],
+  "case_types": [
+    {
+      "case_type": "WPA",
+      "n": 87700
+    },
+    {
+      "case_type": "CRM",
+      "n": 34156
+    },
+    {
+      "case_type": "CRR",
+      "n": 18083
+    },
+    {
+      "case_type": "CPAN",
+      "n": 9237
+    },
+    {
+      "case_type": "CO",
+      "n": 7869
+    },
+    {
+      "case_type": "WPO",
+      "n": 5539
+    },
+    {
+      "case_type": "MAT",
+      "n": 3837
+    },
+    {
+      "case_type": "FMA",
+      "n": 3115
+    },
+    {
+      "case_type": "AP",
+      "n": 2252
+    },
+    {
+      "case_type": "CRA",
+      "n": 1581
+    },
+    {
+      "case_type": "WRIT",
+      "n": 1487
+    },
+    {
+      "case_type": "EC",
+      "n": 1452
+    },
+    {
+      "case_type": "CS",
+      "n": 1428
+    },
+    {
+      "case_type": "CC",
+      "n": 1334
+    },
+    {
+      "case_type": "CIVIL",
+      "n": 1305
+    },
+    {
+      "case_type": "FMAT",
+      "n": 1198
+    },
+    {
+      "case_type": "PLA",
+      "n": 1139
+    },
+    {
+      "case_type": "CRM(A)",
+      "n": 1071
+    },
+    {
+      "case_type": "FA",
+      "n": 955
+    },
+    {
+      "case_type": "SAT",
+      "n": 909
+    },
+    {
+      "case_type": "ITAT",
+      "n": 882
+    },
+    {
+      "case_type": "CP",
+      "n": 844
+    },
+    {
+      "case_type": "CRM(NDPS)",
+      "n": 816
+    },
+    {
+      "case_type": "WPA(P)",
+      "n": 811
+    },
+    {
+      "case_type": "CRM(DB)",
+      "n": 752
+    },
+    {
+      "case_type": "WPCRC",
+      "n": 702
+    },
+    {
+      "case_type": "WP.ST",
+      "n": 700
+    },
+    {
+      "case_type": "SA",
+      "n": 641
+    },
+    {
+      "case_type": "NONE",
+      "n": 521
+    },
+    {
+      "case_type": "APOT",
+      "n": 470
+    },
+    {
+      "case_type": "CRIMINAL",
+      "n": 429
+    },
+    {
+      "case_type": "WP.CT",
+      "n": 425
+    },
+    {
+      "case_type": "WPLRT",
+      "n": 398
+    },
+    {
+      "case_type": "APO",
+      "n": 365
+    },
+    {
+      "case_type": "ITA",
+      "n": 364
+    },
+    {
+      "case_type": "FAT",
+      "n": 357
+    },
+    {
+      "case_type": "RVW",
+      "n": 285
+    },
+    {
+      "case_type": "ANTICIPATORY",
+      "n": 232
+    },
+    {
+      "case_type": "WPA(H)",
+      "n": 194
+    },
+    {
+      "case_type": "CRMSPL",
+      "n": 160
+    },
+    {
+      "case_type": "IPDPTA",
+      "n": 115
+    },
+    {
+      "case_type": "AS",
+      "n": 90
+    },
+    {
+      "case_type": "RVWO",
+      "n": 85
+    },
+    {
+      "case_type": "COT",
+      "n": 83
+    },
+    {
+      "case_type": "AC",
+      "n": 79
+    },
+    {
+      "case_type": "CEXA",
+      "n": 76
+    },
+    {
+      "case_type": "SECOND",
+      "n": 74
+    },
+    {
+      "case_type": "IPDATM",
+      "n": 61
+    },
+    {
+      "case_type": "BIFR",
+      "n": 57
+    },
+    {
+      "case_type": "CONTEMPT",
+      "n": 55
+    },
+    {
+      "case_type": "CUSTA",
+      "n": 52
+    },
+    {
+      "case_type": "REVIEW",
+      "n": 43
+    },
+    {
+      "case_type": "MA",
+      "n": 43
+    },
+    {
+      "case_type": "WP.TT",
+      "n": 42
+    },
+    {
+      "case_type": "CR",
+      "n": 41
+    },
+    {
+      "case_type": "TS",
+      "n": 41
+    },
+    {
+      "case_type": "CRC",
+      "n": 35
+    },
+    {
+      "case_type": "ALP",
+      "n": 33
+    },
+    {
+      "case_type": "APD",
+      "n": 31
+    },
+    {
+      "case_type": "FEA",
+      "n": 30
+    },
+    {
+      "case_type": "CRM(SB)",
+      "n": 29
+    },
+    {
+      "case_type": "EOS",
+      "n": 28
+    },
+    {
+      "case_type": "OCO",
+      "n": 25
+    },
+    {
+      "case_type": "IPDPAT",
+      "n": 25
+    },
+    {
+      "case_type": "IPDCR",
+      "n": 23
+    },
+    {
+      "case_type": "MS",
+      "n": 21
+    }
+  ]
+}
